@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ruleta Nuzlocke Prolocke</title>
+<style>
+    body {
+        background: linear-gradient(135deg, #f0f0f0, #cfcfcf);
+        font-family: 'Verdana', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    h1 {
+        color: #222;
+        margin-bottom: 30px;
+        text-align: center;
+        font-size: 2.5em;
+        text-shadow: 2px 2px #aaa;
+    }
+
+    #wheelContainer {
+        position: relative;
+        width: 500px;
+        height: 500px;
+    }
+
+    #wheel {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 8px solid #222;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        background: conic-gradient(
+            #ffffff 0deg 30deg,
+            #222 30deg 60deg,
+            #ffffff 60deg 90deg,
+            #222 90deg 120deg,
+            #ffffff 120deg 150deg,
+            #222 150deg 180deg,
+            #ffffff 180deg 210deg,
+            #222 210deg 240deg,
+            #ffffff 240deg 270deg,
+            #222 270deg 300deg,
+            #ffffff 300deg 330deg,
+            #222 330deg 360deg
+        );
+        transition: transform 5s cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    #pointer {
+        width: 0; 
+        height: 0; 
+        border-left: 25px solid transparent;
+        border-right: 25px solid transparent;
+        border-top: 50px solid #ff0000;
+        position: absolute;
+        top: -25px;
+        left: calc(50% - 25px);
+        z-index: 10;
+        filter: drop-shadow(0 0 5px #000);
+        transition: transform 0.2s;
+    }
+
+    #spinButton {
+        margin-top: 40px;
+        padding: 18px 40px;
+        font-size: 20px;
+        font-weight: bold;
+        background: linear-gradient(145deg, #ff5555, #dd0000);
+        color: #fff;
+        border: none;
+        border-radius: 15px;
+        cursor: pointer;
+        box-shadow: 0 6px #aa0000;
+        transition: all 0.1s;
+    }
+
+    #spinButton:active {
+        box-shadow: 0 3px #aa0000;
+        transform: translateY(3px);
+    }
+
+    #result {
+        margin-top: 25px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #111;
+        text-align: center;
+        min-height: 30px;
+        text-shadow: 1px 1px #fff;
+    }
+
+    /* Pokémon decorativos */
+    .pokemon {
+        position: absolute;
+        width: 80px;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    .p1 { top: -40px; left: 50%; transform: translateX(-50%); }
+    .p2 { top: 20%; left: -60px; }
+    .p3 { top: 20%; right: -60px; }
+    .p4 { bottom: -40px; left: 50%; transform: translateX(-50%); }
+    .p5 { top: -30px; left: -30px; }
+    .p6 { top: -30px; right: -30px; }
+    .p7 { bottom: -30px; left: -30px; }
+    .p8 { bottom: -30px; right: -30px; }
+
+    @keyframes float {
+        0% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-10px) scale(1.05); }
+        100% { transform: translateY(0) scale(1); }
+    }
+
+</style>
+</head>
+<body>
+
+<h1>Ruleta Nuzlocke B/W2</h1>
+
+<div id="wheelContainer">
+    <div id="pointer"></div>
+    <div id="wheel"></div>
+
+    <!-- Sprites Pokémon (usa URLs de imágenes transparentes) -->
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" class="pokemon p1">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" class="pokemon p2">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png" class="pokemon p3">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png" class="pokemon p4">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/39.png" class="pokemon p5">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png" class="pokemon p6">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/150.png" class="pokemon p7">
+    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png" class="pokemon p8">
+</div>
+
+<button id="spinButton">Girar Ruleta</button>
+
+<div id="result"></div>
+
+<script>
+    const wheel = document.getElementById('wheel');
+    const spinButton = document.getElementById('spinButton');
+    const result = document.getElementById('result');
+    const pointer = document.getElementById('pointer');
+
+    const options = [
+        "Recaptura un Pokémon",
+        "Skip al Pokémon de ruta",
+        "Roba a un Pokémon",
+        "Vida Extra",
+        "Objeto Curativo",
+        "Objeto X",
+        "Robo de Comodín",
+        "Toque de la Muerte",
+        "Naturaleza Neutra",
+        "Saboteo",
+        "Obligación",
+        "Zona Prohibida"
+    ];
+
+    let spinning = false;
+
+    spinButton.addEventListener('click', () => {
+        if(spinning) return;
+        spinning = true;
+        result.textContent = "";
+
+        const randomDegree = Math.floor(Math.random() * 1800) + 2100; 
+        wheel.style.transition = 'transform 5s cubic-bezier(0.33, 1, 0.68, 1)';
+        wheel.style.transform = `rotate(${randomDegree}deg)`;
+
+        setTimeout(() => {
+            const finalDegree = randomDegree % 360;
+            const segment = Math.floor(finalDegree / 30); // 12 segmentos
+            const selected = options[11 - segment];
+            result.textContent = "Resultado: " + selected;
+
+            pointer.style.transform = 'rotate(-10deg)';
+            setTimeout(() => pointer.style.transform = 'rotate(10deg)', 100);
+            setTimeout(() => pointer.style.transform = 'rotate(0deg)', 200);
+
+            spinning = false;
+        }, 5000);
+    });
+</script>
+
+</body>
+</html>
